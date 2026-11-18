@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'screens/add_spot_screen.dart';
 import 'screens/detail_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/lock_screen.dart';
 
 void main() {
   runApp(const FoodSpotJournalApp());
@@ -18,7 +19,8 @@ class FoodSpotJournalApp extends StatelessWidget {
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange)),
       initialRoute: '/',
       routes: {
-        '/': (context) => const HomeScreen(),
+        '/': (context) => const LockScreen(),
+        '/home': (context) => const HomeScreen(),
         '/detail': (context) => const DetailScreen(),
         '/add': (context) => const AddSpotScreen(),
       },
