@@ -24,6 +24,7 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
   final LocationService _locationService = LocationService();
   String? _tempImagePath;
   bool _isSaving = false;
+  String _saveLabel = 'Save';
   bool _speechReady = false;
   bool _isListening = false;
   String _textBeforeDictation = '';
@@ -89,13 +90,17 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _saveLabel = 'Saving photo...';
+    });
     try {
       String? imagePath;
       if (_tempImagePath != null) {
         imagePath = await _cameraService.saveToDocuments(_tempImagePath!);
       }
 
+      if (mounted) setState(() => _saveLabel = 'Getting location...');
       double? latitude;
       double? longitude;
       try {
@@ -108,6 +113,7 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
         }
       }
 
+      if (mounted) setState(() => _saveLabel = 'Saving...');
       final spot = FoodSpot(
         name: _nameController.text.trim(),
         review: _reviewController.text.trim(),
@@ -121,7 +127,10 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isSaving = false);
+      setState(() {
+        _isSaving = false;
+        _saveLabel = 'Save';
+      });
       _showMessage('Could not save the spot: $e');
     }
   }
@@ -210,7 +219,7 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save),
-                  label: const Text('Save'),
+                  label: Text(_saveLabel),
                 ),
               ),
             ],
