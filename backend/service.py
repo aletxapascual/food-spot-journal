@@ -16,27 +16,31 @@ class FoodSpotService:
         self.spots = FoodSpotRepository(db)
 
     def list_categories(self) -> List[CategoryResponseDTO]:
+        """Returns every category as DTOs."""
         return [CategoryResponseDTO.model_validate(c) for c in self.categories.get_all()]
 
     def list_spots(self, skip: int = 0, limit: int = 20) -> List[FoodSpotResponseDTO]:
+        """Returns one page of shared spots as DTOs."""
         return [FoodSpotResponseDTO.from_orm_model(s) for s in self.spots.get_all_paginated(skip, limit)]
 
     def get_spot(self, spot_id: int) -> FoodSpotResponseDTO:
+        """Returns one spot, or 404 if it does not exist."""
         spot = self.spots.get_by_id(spot_id)
         if spot is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
         return FoodSpotResponseDTO.from_orm_model(spot)
 
     def create_spot(self, dto: FoodSpotCreateDTO) -> FoodSpotResponseDTO:
-        # Business rule: a spot must belong to an existing category.
-        if not self.categories.exists(dto.category_id):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Category does not exist")
+        """Saves a spot with its first visit.
+        Business rule: the category is matched by name; if no user created it before, it is created now."""
+        category_name = dto.category_name.strip()
+        category = self.categories.get_by_name(category_name) or self.categories.create(category_name)
         spot = FoodSpotModel(
             name=dto.name.strip(),
             review=dto.review.strip(),
             latitude=dto.latitude,
             longitude=dto.longitude,
-            category_id=dto.category_id,
+            category_id=category.id,
             created_at=dto.created_at,
         )
         visit = VisitModel(
@@ -48,7 +52,7 @@ class FoodSpotService:
         return FoodSpotResponseDTO.from_orm_model(self.spots.get_by_id(saved.id))
 
     def add_visit(self, spot_id: int, dto: VisitCreateDTO) -> VisitResponseDTO:
-        # Business rule: a visit can only be added to a spot that exists.
+        """Saves a new visit. Business rule: the spot must exist (404 if not)."""
         if self.spots.get_by_id(spot_id) is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Spot not found")
         visit = VisitModel(

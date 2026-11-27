@@ -1,7 +1,7 @@
 """Pydantic v2 DTOs: the JSON the API accepts and returns."""
 from datetime import date, datetime
 from typing import Any, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CategoryResponseDTO(BaseModel):
@@ -9,8 +9,7 @@ class CategoryResponseDTO(BaseModel):
     id: int
     name: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class VisitCreateDTO(BaseModel):
@@ -24,8 +23,7 @@ class VisitResponseDTO(VisitCreateDTO):
     """Visit as returned by the API."""
     id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FoodSpotCreateDTO(BaseModel):
@@ -34,7 +32,7 @@ class FoodSpotCreateDTO(BaseModel):
     review: str = Field(..., min_length=1)
     latitude: Optional[float] = Field(None, ge=-90, le=90)
     longitude: Optional[float] = Field(None, ge=-180, le=180)
-    category_id: int
+    category_name: str = Field(..., min_length=2, max_length=50, description="Reused if it exists, created if not")
     created_at: datetime
     first_visit: VisitCreateDTO
 
