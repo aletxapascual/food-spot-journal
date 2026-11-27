@@ -13,7 +13,7 @@ A journal for local food spots that don't appear on Google Maps: street stalls, 
 | Data passed between screens | Spots travel as route `arguments`; forms return a result with `Navigator.pop` |
 | Forms | Text (name, review), numeric (price), boolean (`Switch`), date picker (`showDatePicker`) and category dropdown |
 | Gadgets | Camera and gallery (`image_picker`), microphone (`speech_to_text`), GPS (`geolocator`), fingerprint (`local_auth`) |
-| On-device storage | SQLite with 3 entities (`categories`, `food_spots`, `visits`) and the flat file `activity_log.txt` |
+| On-device storage | SQLite with 3 entities the user writes to (`categories` with user-created categories, `food_spots`, `visits`) and the flat file `activity_log.txt` |
 | Web service | FastAPI + SQLAlchemy + PostgreSQL: register spots and visits, list shared spots |
 | Map | `flutter_map` + OpenStreetMap in the detail views |
 
@@ -50,8 +50,24 @@ backend/                            Web service (FastAPI)
 | GET | `/api/v1/categories` | List categories |
 | GET | `/api/v1/spots` | List shared spots with category and visits |
 | GET | `/api/v1/spots/{id}` | One spot (404 if missing) |
-| POST | `/api/v1/spots` | Register a spot with its first visit |
+| POST | `/api/v1/spots` | Register a spot with its first visit; the category is matched by name or created |
 | POST | `/api/v1/spots/{id}/visits` | Register a visit for an existing spot |
+
+Invalid data returns 422, missing spots 404, and if the database is down every route returns 503.
+
+## Tests
+
+```bash
+cd backend
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+```
+
+```bash
+flutter test
+```
+
+The API tests (11) use a temporary in-memory database, never the real PostgreSQL. The app tests (7) cover the models' SQLite and JSON conversions.
 
 ## Running
 
