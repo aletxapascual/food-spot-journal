@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/activity_log_screen.dart';
+import 'screens/add_category_screen.dart';
 import 'screens/add_spot_screen.dart';
 import 'screens/add_visit_screen.dart';
 import 'screens/community_detail_screen.dart';
@@ -28,6 +29,7 @@ class FoodSpotJournalApp extends StatelessWidget {
         '/detail': (context) => const DetailScreen(),
         '/add': (context) => const AddSpotScreen(),
         '/visit': (context) => const AddVisitScreen(),
+        '/category': (context) => const AddCategoryScreen(),
         '/log': (context) => const ActivityLogScreen(),
         '/community': (context) => const CommunityScreen(),
         '/community-detail': (context) => const CommunityDetailScreen(),

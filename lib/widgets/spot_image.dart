@@ -15,11 +15,12 @@ class SpotImage extends StatelessWidget {
         height: height,
         width: double.infinity,
         color: Colors.orange.shade100,
-        child: const Icon(Icons.restaurant, size: 64, color: Colors.deepOrange),
+        child: const Icon(Icons.restaurant, size: 64, color: Colors.deepOrange, semanticLabel: 'No photo of the dish'),
       );
     }
     return Image.file(
       File(imagePath!),
+      semanticLabel: 'Photo of the dish',
       height: height,
       width: double.infinity,
       fit: BoxFit.cover,

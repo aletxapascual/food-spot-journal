@@ -29,7 +29,7 @@ class FoodSpotMap extends StatelessWidget {
               point: spotPosition,
               width: 40,
               height: 40,
-              child: const Icon(Icons.location_on, color: Colors.red, size: 40),
+              child: const Icon(Icons.location_on, color: Colors.red, size: 40, semanticLabel: 'Food spot location'),
             ),
           ],
         ),

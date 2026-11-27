@@ -71,7 +71,7 @@ class FoodSpot {
       'review': review,
       'latitude': latitude,
       'longitude': longitude,
-      'category_id': categoryId,
+      'category_name': categoryName,
       'created_at': createdAt,
     };
   }

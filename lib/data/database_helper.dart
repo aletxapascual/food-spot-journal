@@ -85,6 +85,17 @@ class DatabaseHelper {
     return rows.map((row) => Category.fromMap(row)).toList();
   }
 
+  /// Saves a category created by the user and returns its id.
+  /// Throws an Exception if a category with that name already exists.
+  Future<int> insertCategory(String name) async {
+    final db = await instance.database;
+    final existing = await db.query('categories', where: 'LOWER(name) = LOWER(?)', whereArgs: [name]);
+    if (existing.isNotEmpty) {
+      throw Exception('The category "$name" already exists.');
+    }
+    return await db.insert('categories', {'name': name});
+  }
+
   /// Saves a new spot and its first visit in one transaction. Returns the spot id.
   Future<int> insertSpotWithVisit(FoodSpot spot, Visit firstVisit) async {
     final db = await instance.database;

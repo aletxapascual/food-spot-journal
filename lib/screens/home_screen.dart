@@ -33,6 +33,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (saved == true) _refresh();
   }
 
+  /// Opens a spot and reloads the list when coming back, because the
+  /// detail screen can share the spot or add visits.
+  Future<void> _openDetail(FoodSpot spot) async {
+    await Navigator.pushNamed(context, '/detail', arguments: spot);
+    if (mounted) _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -67,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     final spot = spots[index];
                     return FoodSpotCard(
                       spot: spot,
-                      onTap: () => Navigator.pushNamed(context, '/detail', arguments: spot),
+                      onTap: () => _openDetail(spot),
                     );
                   },
                 );

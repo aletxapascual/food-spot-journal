@@ -32,6 +32,7 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
   final TextEditingController _priceController = TextEditingController();
   late Future<List<Category>> _categoriesFuture;
   int? _categoryId;
+  String? _categoryName;
   DateTime _visitDate = DateTime.now();
   bool _wouldReturn = true;
   String? _tempImagePath;
@@ -54,6 +55,19 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
     _reviewController.dispose();
     _priceController.dispose();
     super.dispose();
+  }
+
+  /// Opens the new category form and selects the category that was created.
+  Future<void> _openNewCategory() async {
+    final newId = await Navigator.pushNamed(context, '/category');
+    if (newId is! int || !mounted) return;
+    final categories = await DatabaseHelper.instance.getCategories();
+    if (!mounted) return;
+    setState(() {
+      _categoriesFuture = Future.value(categories);
+      _categoryId = newId;
+      _categoryName = categories.firstWhere((c) => c.id == newId).name;
+    });
   }
 
   /// Opens the Material date picker for the visit date.
@@ -152,6 +166,7 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
         longitude: longitude,
         createdAt: DateTime.now().toIso8601String(),
         categoryId: _categoryId,
+        categoryName: _categoryName,
       );
       final firstVisit = Visit(
         spotId: 0,
@@ -243,17 +258,32 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
                   if (!snapshot.hasData) {
                     return const LinearProgressIndicator();
                   }
-                  return DropdownButtonFormField<int>(
-                    initialValue: _categoryId,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: snapshot.data!
-                        .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
-                        .toList(),
-                    onChanged: (value) => setState(() => _categoryId = value),
-                    validator: (value) => value == null ? 'Choose a category' : null,
+                  final categories = snapshot.data!;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      DropdownButtonFormField<int>(
+                        key: ValueKey(_categoryId),
+                        initialValue: _categoryId,
+                        decoration: const InputDecoration(
+                          labelText: 'Category',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: categories
+                            .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
+                            .toList(),
+                        onChanged: (value) => setState(() {
+                          _categoryId = value;
+                          _categoryName = categories.firstWhere((c) => c.id == value).name;
+                        }),
+                        validator: (value) => value == null ? 'Choose a category' : null,
+                      ),
+                      TextButton.icon(
+                        onPressed: _isSaving ? null : _openNewCategory,
+                        icon: const Icon(Icons.add),
+                        label: const Text('New category'),
+                      ),
+                    ],
                   );
                 },
               ),

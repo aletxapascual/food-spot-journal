@@ -23,7 +23,7 @@ class _DetailScreenState extends State<DetailScreen> {
   /// Uploads a spot that is not on the web service yet, with all its visits.
   Future<void> _share() async {
     final spot = _spot!;
-    if (spot.categoryId == null) {
+    if (spot.categoryName == null) {
       _showMessage('This spot has no category, so it cannot be shared.');
       return;
     }
