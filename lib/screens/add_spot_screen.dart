@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../data/activity_log.dart';
 import '../data/database_helper.dart';
+import '../models/category.dart';
 import '../models/food_spot.dart';
+import '../models/visit.dart';
+import '../services/api_service.dart';
 import '../services/camera_service.dart';
 import '../services/location_service.dart';
 import '../services/speech_service.dart';
 import '../widgets/spot_image.dart';
+import '../widgets/visit_fields.dart';
 
 /// Form to create a new food spot.
 class AddSpotScreen extends StatefulWidget {
@@ -22,6 +27,13 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
   final CameraService _cameraService = CameraService();
   final SpeechService _speechService = SpeechService();
   final LocationService _locationService = LocationService();
+  final ActivityLog _log = ActivityLog();
+  final ApiService _apiService = ApiService();
+  final TextEditingController _priceController = TextEditingController();
+  late Future<List<Category>> _categoriesFuture;
+  int? _categoryId;
+  DateTime _visitDate = DateTime.now();
+  bool _wouldReturn = true;
   String? _tempImagePath;
   bool _isSaving = false;
   String _saveLabel = 'Save';
@@ -30,11 +42,29 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
   String _textBeforeDictation = '';
 
   @override
+  void initState() {
+    super.initState();
+    _categoriesFuture = DatabaseHelper.instance.getCategories();
+  }
+
+  @override
   void dispose() {
     _speechService.stopListening();
     _nameController.dispose();
     _reviewController.dispose();
+    _priceController.dispose();
     super.dispose();
+  }
+
+  /// Opens the Material date picker for the visit date.
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _visitDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) setState(() => _visitDate = picked);
   }
 
   /// Shows an error message without leaving the screen.
@@ -121,8 +151,28 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
         latitude: latitude,
         longitude: longitude,
         createdAt: DateTime.now().toIso8601String(),
+        categoryId: _categoryId,
       );
-      await DatabaseHelper.instance.insertSpot(spot);
+      final firstVisit = Visit(
+        spotId: 0,
+        visitDate: _visitDate.toIso8601String().substring(0, 10),
+        price: double.parse(_priceController.text.trim()),
+        wouldReturn: _wouldReturn,
+      );
+      final spotId = await DatabaseHelper.instance.insertSpotWithVisit(spot, firstVisit);
+      await _log.write('Saved spot "${spot.name}" (photo: ${imagePath != null ? 'yes' : 'no'}, GPS: ${latitude != null ? 'yes' : 'no'})');
+
+      // Share with the web service. The spot is already safe on the phone if this fails.
+      if (mounted) setState(() => _saveLabel = 'Sharing with the community...');
+      try {
+        final remoteId = await _apiService.uploadSpot(spot, firstVisit);
+        await DatabaseHelper.instance.setRemoteId(spotId, remoteId);
+        await _log.write('Shared "${spot.name}" with the web service (id $remoteId)');
+      } catch (e) {
+        final reason = e.toString().replaceFirst('Exception: ', '');
+        await _log.write('Could not share "${spot.name}": $reason');
+        if (mounted) _showMessage('Saved on this phone. Not shared: $reason');
+      }
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
@@ -184,6 +234,30 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
                 },
               ),
               const SizedBox(height: 16),
+              FutureBuilder<List<Category>>(
+                future: _categoriesFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Text('Could not load categories: ${snapshot.error}');
+                  }
+                  if (!snapshot.hasData) {
+                    return const LinearProgressIndicator();
+                  }
+                  return DropdownButtonFormField<int>(
+                    initialValue: _categoryId,
+                    decoration: const InputDecoration(
+                      labelText: 'Category',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: snapshot.data!
+                        .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
+                        .toList(),
+                    onChanged: (value) => setState(() => _categoryId = value),
+                    validator: (value) => value == null ? 'Choose a category' : null,
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _reviewController,
                 maxLines: 4,
@@ -206,6 +280,14 @@ class _AddSpotScreenState extends State<AddSpotScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 8),
+              VisitFields(
+                visitDate: _visitDate,
+                onPickDate: _pickDate,
+                priceController: _priceController,
+                wouldReturn: _wouldReturn,
+                onWouldReturnChanged: (value) => setState(() => _wouldReturn = value),
               ),
               const SizedBox(height: 24),
               SizedBox(

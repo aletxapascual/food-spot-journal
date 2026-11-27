@@ -31,7 +31,7 @@ class FoodSpotCard extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: Text(
-                spot.review,
+                '${spot.categoryName ?? 'No category'} · ${spot.review}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

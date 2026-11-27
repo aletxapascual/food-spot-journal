@@ -36,6 +36,22 @@ class AppDrawer extends StatelessWidget {
                     onAddSpot();
                   },
                 ),
+                ListTile(
+                  leading: const Icon(Icons.public),
+                  title: const Text('Community spots'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, '/community');
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text('Activity log'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, '/log');
+                  },
+                ),
               ],
             ),
           ),

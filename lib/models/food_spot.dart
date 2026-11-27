@@ -7,6 +7,9 @@ class FoodSpot {
   final double? latitude;
   final double? longitude;
   final String createdAt;
+  final int? categoryId;
+  final String? categoryName;
+  final int? remoteId;
 
   const FoodSpot({
     this.id,
@@ -16,9 +19,12 @@ class FoodSpot {
     this.latitude,
     this.longitude,
     required this.createdAt,
+    this.categoryId,
+    this.categoryName,
+    this.remoteId,
   });
 
-  /// Builds a FoodSpot from a database row.
+  /// Builds a FoodSpot from a database row. category_name comes from a JOIN.
   factory FoodSpot.fromMap(Map<String, dynamic> map) {
     return FoodSpot(
       id: map['id'] as int?,
@@ -28,6 +34,9 @@ class FoodSpot {
       latitude: map['latitude'] as double?,
       longitude: map['longitude'] as double?,
       createdAt: map['created_at'] as String,
+      categoryId: map['category_id'] as int?,
+      categoryName: map['category_name'] as String?,
+      remoteId: map['remote_id'] as int?,
     );
   }
 
@@ -40,6 +49,29 @@ class FoodSpot {
       'image_path': imagePath,
       'latitude': latitude,
       'longitude': longitude,
+      'created_at': createdAt,
+      'category_id': categoryId,
+      'remote_id': remoteId,
+    };
+  }
+
+  /// Returns a copy of this spot marked as uploaded with the server id.
+  FoodSpot withRemoteId(int newRemoteId) {
+    return FoodSpot(
+      id: id, name: name, review: review, imagePath: imagePath,
+      latitude: latitude, longitude: longitude, createdAt: createdAt,
+      categoryId: categoryId, categoryName: categoryName, remoteId: newRemoteId,
+    );
+  }
+
+  /// Converts this FoodSpot into the JSON body the web service expects.
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'review': review,
+      'latitude': latitude,
+      'longitude': longitude,
+      'category_id': categoryId,
       'created_at': createdAt,
     };
   }
