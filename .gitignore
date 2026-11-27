@@ -46,3 +46,7 @@ app.*.map.json
 
 
 referencias/
+# Web service
+backend/.venv/
+backend/.env
+__pycache__/
