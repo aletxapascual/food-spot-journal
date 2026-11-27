@@ -1,76 +1,92 @@
 # Food Spot Journal
 
-Midterm 2 project for Mobile Development (Flutter).
+Final project for Mobile Device Programming (Flutter) by Aletxa Pascual Macías, Mateo Aguilar and Manuel Fajardo.
 
-An offline journal for local food spots that don't appear on Google Maps: street stalls, market stands and small family restaurants. Each entry stores a photo of the dish, a voice-dictated review and the exact GPS location.
+A journal for local food spots that don't appear on Google Maps: street stalls, market stands and small family restaurants. Each spot stores a photo of the dish, a voice-dictated review, the exact GPS location and its visits (date, price paid, would return). Everything is saved on the phone first, and spots are shared with the community through a FastAPI web service backed by PostgreSQL.
 
 ## Features
 
 | Requirement | Implementation |
 |---|---|
-| 1. Scaffold, AppBar, Drawer, navigation, Hero | Named routes (`/`, `/home`, `/detail`, `/add`), Drawer in its own widget, Hero animation of the dish photo from list to detail |
-| 2. SQLite with metadata | `sqflite` table storing name, review, image path, latitude, longitude and date; `try-catch` and `FutureBuilder` |
-| 3. Camera and gallery | `image_picker`; the photo is copied to the app documents folder with `path_provider` |
-| 4. Voice dictation | `speech_to_text` microphone button in the review field |
-| 5. GPS and map | `geolocator` captures the position when saving; `flutter_map` + OpenStreetMap shows it in the detail view |
-| Biometric login | `local_auth` asks for the fingerprint (or the screen lock) when the app opens |
+| Scaffold, AppBar, Drawer, navigation, Hero | 8 named routes, Drawer in its own widget, Hero animation of the dish photo from list to detail |
+| Images and scrolling widgets | Dish photos, `ListView` for the list, detail and log, `GridView` for Community |
+| Data passed between screens | Spots travel as route `arguments`; forms return a result with `Navigator.pop` |
+| Forms | Text (name, review), numeric (price), boolean (`Switch`), date picker (`showDatePicker`) and category dropdown |
+| Gadgets | Camera and gallery (`image_picker`), microphone (`speech_to_text`), GPS (`geolocator`), fingerprint (`local_auth`) |
+| On-device storage | SQLite with 3 entities (`categories`, `food_spots`, `visits`) and the flat file `activity_log.txt` |
+| Web service | FastAPI + SQLAlchemy + PostgreSQL: register spots and visits, list shared spots |
+| Map | `flutter_map` + OpenStreetMap in the detail views |
 
-If the camera, microphone or location permission is denied, the app shows a message and the spot can still be saved. If the fingerprint is cancelled or not set up, the lock screen explains why and lets the user try again.
+If a permission is denied or the server is not running, the app shows a message and keeps working: the spot is always saved on the phone first.
 
 ## Project structure
 
 ```
-lib/
-├── main.dart                   App root and named routes
-├── models/
-│   └── food_spot.dart          FoodSpot data class (fromMap / toMap)
+lib/                                Flutter app
+├── main.dart                       App root and named routes
+├── models/                         FoodSpot, Visit, Category, RemoteSpot (toMap / fromMap / toJson)
 ├── data/
-│   └── database_helper.dart    Singleton SQLite connection and queries
-├── services/
-│   ├── biometric_auth_service.dart  Fingerprint / screen-lock authentication
-│   ├── camera_service.dart     Camera / gallery and permanent photo storage
-│   ├── speech_service.dart     Voice-to-text dictation
-│   └── location_service.dart   GPS with defensive permission flow
-├── screens/
-│   ├── lock_screen.dart        Fingerprint lock shown when the app opens
-│   ├── home_screen.dart        List of food spots
-│   ├── detail_screen.dart      Photo, review and map of one spot
-│   └── add_spot_screen.dart    Form to create a spot
-└── widgets/
-    ├── app_drawer.dart         Side menu
-    ├── food_spot_card.dart     List item with Hero photo
-    ├── spot_image.dart         Photo or placeholder
-    └── food_spot_map.dart      Interactive map with marker
+│   ├── database_helper.dart        Singleton SQLite connection: 3 tables, version 2 migration
+│   └── activity_log.dart           Flat file activity_log.txt
+├── services/                       Camera, speech, location, biometric and API (http) services
+├── screens/                        Lock, Home, AddSpot, Detail, AddVisit, Community, CommunityDetail, ActivityLog
+└── widgets/                        Drawer, card, image, map and the shared visit form fields
+
+backend/                            Web service (FastAPI)
+├── database.py                     Engine and session (DATABASE_URL from .env)
+├── models.py                       ORM entities
+├── schemas.py                      Pydantic v2 DTOs
+├── repository.py                   Queries with joinedload
+├── service.py                      Business rules
+├── router.py                       REST routes under /api/v1
+├── main.py                         Entry point (Uvicorn)
+└── database/schema.sql             PostgreSQL script: tables and categories
 ```
 
-- **Models**: plain data classes that convert to and from database rows.
-- **Data**: a single shared SQLite connection (Singleton pattern).
-- **Services**: each one wraps a device feature and throws clear exceptions that the screens catch.
-- **Screens**: load data with `FutureBuilder`, navigate with named routes and update with `setState`.
-- **Widgets**: reusable UI pieces with a single responsibility.
+## API
 
-## Packages
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/v1/categories` | List categories |
+| GET | `/api/v1/spots` | List shared spots with category and visits |
+| GET | `/api/v1/spots/{id}` | One spot (404 if missing) |
+| POST | `/api/v1/spots` | Register a spot with its first visit |
+| POST | `/api/v1/spots/{id}/visits` | Register a visit for an existing spot |
 
-- `sqflite`, `path` - local database
-- `path_provider` - app documents folder for photos
-- `image_picker` - camera and gallery
-- `speech_to_text` - voice dictation
-- `geolocator` - GPS position
-- `flutter_map`, `latlong2` - OpenStreetMap map (no API key required)
-- `local_auth` - fingerprint lock when the app opens
+## Running
 
-## Running the app
+### 1. Database (PostgreSQL)
+
+With Docker (replace `YOUR_PASSWORD`):
+
+```bash
+docker run -d --name food-spot-db -e POSTGRES_USER=food_spot -e POSTGRES_PASSWORD=YOUR_PASSWORD -e POSTGRES_DB=food_spot_journal -p 5435:5432 -v ./backend/database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql postgres:16
+```
+
+Or create the database `food_spot_journal` in any PostgreSQL and run `backend/database/schema.sql`.
+
+### 2. Web service
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env
+.venv\Scripts\python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+Write your database URL in `backend/.env` (it is not committed). Interactive docs: http://127.0.0.1:8000/docs
+
+### 3. App
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-On the Android emulator:
+The emulator reaches the web service at `http://10.0.2.2:8000`. On the Android emulator:
 
 - **Location**: Extended controls > Location > set a point on the map.
-- **Microphone**: Extended controls > Microphone > enable "Enable Host Microphone Access". Use an emulator image with Google Play for speech recognition.
-- **Fingerprint**: in Android Settings > Security, set a PIN and add a fingerprint; when asked to touch the sensor, use Extended controls > Fingerprint > Touch sensor. Do the same to unlock the app.
+- **Microphone**: Extended controls > Microphone > enable "Enable Host Microphone Access". Use an emulator image with Google Play.
+- **Fingerprint**: in Android Settings > Security, set a PIN and add a fingerprint; use Extended controls > Fingerprint > Touch sensor.
 - **Camera**: the emulator camera shows a virtual scene that can be photographed.
-
-The map needs an internet connection to download tiles. Everything else works offline.
