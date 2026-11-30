@@ -50,3 +50,6 @@ referencias/
 backend/.venv/
 backend/.env
 __pycache__/
+
+# Local assistant instructions (not part of the project)
+CLAUDE.md
